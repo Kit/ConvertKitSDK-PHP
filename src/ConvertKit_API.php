@@ -64,7 +64,8 @@ class ConvertKit_API
      * @param string  $accessToken          OAuth Access Token.
      * @param string  $apiKey               API Key.
      * @param boolean $debug                Log requests to debugger.
-     * @param string  $debugLogFileLocation Path and filename of debug file to write to.
+     * @param string  $debugLogFileLocation Path and filename of debug file to write to. Defaults to
+     *                                      convertkit-debug.log in the system's temporary directory.
      */
     public function __construct(
         string $clientID = '',
@@ -84,13 +85,15 @@ class ConvertKit_API
         $this->client = new Client();
 
         if ($debug) {
-            // If no debug log file location specified, define a default.
+            // If no debug log file location specified, use the system's temporary directory, readable only by its owner.
+            $file_permission = null;
             if (empty($debugLogFileLocation)) {
-                $debugLogFileLocation = __DIR__ . '/logs/debug.log';
+                $debugLogFileLocation = sys_get_temp_dir() . '/convertkit-debug.log';
+                $file_permission      = 0600;
             }
 
             $this->debug_logger = new Logger('ck-debug');
-            $stream_handler     = new StreamHandler($debugLogFileLocation, Logger::DEBUG);
+            $stream_handler     = new StreamHandler($debugLogFileLocation, Logger::DEBUG, true, $file_permission);
             $this->debug_logger->pushHandler(
                 $stream_handler // phpcs:ignore Squiz.Objects.ObjectInstantiation.NotAssigned
             );
