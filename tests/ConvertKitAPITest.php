@@ -165,6 +165,57 @@ abstract class ConvertKitAPITest extends TestCase
     }
 
     /**
+     * Test that secrets, such as webhook signing secrets and OAuth tokens, in request arguments
+     * and response bodies are masked in the debug log.
+     *
+     * @since   2.9.0
+     *
+     * @return  void
+     */
+    public function testDebugSecretsAreMasked()
+    {
+        $secret       = 'whsec_abcdefghijklmnop1234';
+        $refreshToken = 'refreshtoken_abcdefgh5678';
+
+        // Setup API with debugging enabled, mocking a response that contains a webhook signing secret.
+        $api = $this->mockResponse(
+            api: new ConvertKit_API(
+                debug: true,
+                debugLogFileLocation: $this->logFile
+            ),
+            responseBody: [
+                'webhook_endpoint' => [
+                    'id'                         => 12345,
+                    'secret'                     => $secret,
+                    'previous_secret_expires_at' => null,
+                ],
+            ]
+        );
+        $api->create_webhook_endpoint(
+            url: 'https://example.com/webhook',
+            events: ['subscriber.subscriber_activate']
+        );
+
+        // Send a request with a secret in the request arguments.
+        $api = $this->mockResponse(
+            api: $api,
+            responseBody: []
+        );
+        $api->post('test', ['refresh_token' => $refreshToken]);
+
+        // Confirm that the log includes the masked secrets.
+        $this->assertStringContainsString(str_repeat('*', strlen($secret) - 4) . '1234', $this->getLogFileContents());
+        $this->assertStringContainsString(str_repeat('*', strlen($refreshToken) - 4) . '5678', $this->getLogFileContents());
+
+        // Confirm that the log does not include the unmasked secrets.
+        $this->assertStringNotContainsString($secret, $this->getLogFileContents());
+        $this->assertStringNotContainsString($refreshToken, $this->getLogFileContents());
+
+        // Confirm keys that only contain the word secret aren't masked.
+        $this->assertStringContainsString('"previous_secret_expires_at":null', $this->getLogFileContents());
+    }
+
+    /**
      * Test that a Response instance is returned when calling getResponseInterface()
      * after making an API request.
      *
