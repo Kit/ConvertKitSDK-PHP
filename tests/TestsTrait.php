@@ -3158,7 +3158,7 @@ trait TestsTrait
      */
     public function testGetTagSubscriptionsWithTaggedBeforeParam()
     {
-        $date = new \DateTime('2024-01-01');
+        $date = new \DateTime('2025-01-01');
         $result = $this->api->get_tag_subscriptions(
             tag_id: (int) $_ENV['CONVERTKIT_API_TAG_ID'],
             tagged_before: $date
