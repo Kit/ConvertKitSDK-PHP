@@ -204,8 +204,10 @@ abstract class ConvertKitAPITest extends TestCase
         $api->post('test', ['refresh_token' => $refreshToken]);
 
         // Confirm that the log includes the masked secrets.
-        $this->assertStringContainsString(str_repeat('*', strlen($secret) - 4) . '1234', $this->getLogFileContents());
-        $this->assertStringContainsString(str_repeat('*', strlen($refreshToken) - 4) . '5678', $this->getLogFileContents());
+        $maskedSecret       = str_repeat('*', strlen($secret) - 4) . '1234';
+        $maskedRefreshToken = str_repeat('*', strlen($refreshToken) - 4) . '5678';
+        $this->assertStringContainsString($maskedSecret, $this->getLogFileContents());
+        $this->assertStringContainsString($maskedRefreshToken, $this->getLogFileContents());
 
         // Confirm that the log does not include the unmasked secrets.
         $this->assertStringNotContainsString($secret, $this->getLogFileContents());

@@ -232,7 +232,7 @@ class ConvertKit_API
             return $json;
         }
 
-        return (string) json_encode($this->mask_debug_data($data), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return (string) json_encode($this->mask_debug_data($data), (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 
     /**
