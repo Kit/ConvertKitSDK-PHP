@@ -28,6 +28,23 @@ class ConvertKit_API
     public const VERSION = '2.0.0';
 
     /**
+     * Keys whose values are masked in the debug log, such as webhook signing secrets and OAuth tokens.
+     *
+     * @since 2.9.0
+     *
+     * @var array<int, string>
+     */
+    private const DEBUG_MASKED_KEYS = [
+        'secret',
+        'signing_secret',
+        'access_token',
+        'refresh_token',
+        'api_secret',
+        'api_key',
+        'client_secret',
+    ];
+
+    /**
      * Debug
      *
      * @var boolean
@@ -170,6 +187,74 @@ class ConvertKit_API
 
         // Add to log.
         $this->debug_logger->info((string) $message);
+    }
+
+    /**
+     * Masks the values of secret keys, such as webhook signing secrets and OAuth tokens,
+     * in the given data, so they aren't written to the debug log.
+     *
+     * @param mixed $data Data.
+     *
+     * @since 2.9.0
+     *
+     * @return mixed
+     */
+    private function mask_debug_data(mixed $data)
+    {
+        if (!is_array($data)) {
+            return $data;
+        }
+
+        foreach ($data as $key => $value) {
+            if (is_string($key) && is_string($value) && in_array(strtolower($key), self::DEBUG_MASKED_KEYS, true)) {
+                $data[$key] = $this->mask_debug_string($value);
+                continue;
+            }
+
+            $data[$key] = $this->mask_debug_data($value);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Masks the values of secret keys in the given JSON string, so they aren't written to the debug log.
+     *
+     * Returns the string unchanged if it isn't JSON.
+     *
+     * @param string $json JSON string.
+     *
+     * @since 2.9.0
+     *
+     * @return string
+     */
+    private function mask_debug_json(string $json)
+    {
+        $data = json_decode($json, true);
+        if (!is_array($data)) {
+            return $json;
+        }
+
+        return (string) json_encode($this->mask_debug_data($data), (JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Masks all but the last 4 characters of the given string.
+     *
+     * @param string $value Value.
+     *
+     * @since 2.9.0
+     *
+     * @return string
+     */
+    private function mask_debug_string(string $value)
+    {
+        // Mask short values entirely.
+        if (strlen($value) <= 4) {
+            return str_repeat('*', strlen($value));
+        }
+
+        return str_repeat('*', (strlen($value) - 4)) . substr($value, -4);
     }
 
     /**
@@ -355,7 +440,7 @@ class ConvertKit_API
 
         // Log request.
         $this->create_log(sprintf('%s %s', $method, $endpoint));
-        $this->create_log(sprintf('%s', json_encode($args)));
+        $this->create_log(sprintf('%s', json_encode($this->mask_debug_data($args))));
 
         // Build request.
         switch ($method) {
@@ -392,7 +477,7 @@ class ConvertKit_API
 
         // Log response.
         $this->create_log(sprintf('Response Status Code: %s', $this->response->getStatusCode()));
-        $this->create_log(sprintf('Response Body: %s', $response_body));
+        $this->create_log(sprintf('Response Body: %s', $this->mask_debug_json($response_body)));
         $this->create_log('Finish request successfully');
 
         // Return response.
