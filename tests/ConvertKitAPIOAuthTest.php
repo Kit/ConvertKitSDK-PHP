@@ -25,7 +25,7 @@ class ConvertKitAPIOAuthTest extends ConvertKitAPITest
         $dotenv->load();
 
         // Set location where API class will create/write the log file.
-        $this->logFile = dirname(dirname(__FILE__)) . '/src/logs/debug.log';
+        $this->logFile = sys_get_temp_dir() . '/convertkit-debug.log';
 
         // Delete any existing debug log file.
         $this->deleteLogFile();
@@ -62,6 +62,36 @@ class ConvertKitAPIOAuthTest extends ConvertKitAPITest
         // Confirm that the log includes expected data.
         $this->assertStringContainsString('ck-debug.INFO: GET account', $this->getLogFileContents());
         $this->assertStringContainsString('ck-debug.INFO: Finish request successfully', $this->getLogFileContents());
+    }
+
+    /**
+     * Test that the default debug log file is not written inside the SDK's src folder,
+     * where it may be web-readable, and is only readable by its owner.
+     *
+     * @since   2.9.0
+     *
+     * @return  void
+     */
+    public function testDebugEnabledDefaultLogFileLocation()
+    {
+        // Delete any log file written by an older version of the SDK.
+        $srcLogFile = dirname(dirname(__FILE__)) . '/src/logs/debug.log';
+        if (file_exists($srcLogFile)) {
+            unlink($srcLogFile);
+        }
+
+        // Setup API with debugging enabled.
+        $api = new ConvertKit_API(
+            debug: true
+        );
+        $this->callPrivateMethod($api, 'create_log', ['Test']);
+
+        // Confirm the log file is in the system's temporary directory, and not in src.
+        $this->assertFileExists($this->logFile);
+        $this->assertFileDoesNotExist($srcLogFile);
+
+        // Confirm the log file is only readable by its owner.
+        $this->assertEquals('0600', substr(sprintf('%o', fileperms($this->logFile)), -4));
     }
 
     /**
