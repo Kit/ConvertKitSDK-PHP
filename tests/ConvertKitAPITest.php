@@ -218,6 +218,29 @@ abstract class ConvertKitAPITest extends TestCase
     }
 
     /**
+     * Test that email addresses containing uppercase characters are masked in the debug log.
+     *
+     * @since   2.9.0
+     *
+     * @return  void
+     */
+    public function testDebugMixedCaseEmailsAreMasked()
+    {
+        // Setup API with debugging enabled.
+        $api = new ConvertKit_API(
+            debug: true,
+            debugLogFileLocation: $this->logFile
+        );
+
+        // Create log entry with a mixed case email address.
+        $this->callPrivateMethod($api, 'create_log', ['Email: Test.User@Example.COM']);
+
+        // Confirm that the log includes the masked email address, and not the unmasked email address.
+        $this->assertStringContainsString('T***.U***@E******.C**', $this->getLogFileContents());
+        $this->assertStringNotContainsString('Test.User@Example.COM', $this->getLogFileContents());
+    }
+
+    /**
      * Test that a Response instance is returned when calling getResponseInterface()
      * after making an API request.
      *
